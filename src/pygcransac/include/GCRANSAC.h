@@ -161,7 +161,19 @@ namespace gcransac
 		size_t sample_size_,
 		double log_probability_)
 	{
-		const double q = pow(static_cast<double>(inlier_number_) / point_number_, sample_size_);
+		// The probability that a sample of sample_size_ distinct points is all inliers:
+		// prod_{i < sample_size_} (inlier_number_ - i) / (point_number_ - i), 0 if
+		// inlier_number_ < sample_size_. The samples are drawn without replacement, so this
+		// is smaller than (inlier_number_ / point_number_)^sample_size_, which stops too early
+		// when there are few points (Schönberger, Larsson and Pollefeys, "Fixing the RANSAC
+		// Stopping Criterion", arXiv:2503.07829, 2025).
+		double q = 0.0;
+		if (inlier_number_ >= sample_size_)
+		{
+			q = 1.0;
+			for (size_t i = 0; i < sample_size_; ++i)
+				q *= static_cast<double>(inlier_number_ - i) / static_cast<double>(point_number_ - i);
+		}
 		const double log2 = log(1 - q);
 
 		if (abs(log2) < std::numeric_limits<double>::epsilon())
